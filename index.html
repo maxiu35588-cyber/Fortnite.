@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skaner Szafki Fortnite — Wybór i Wycena (PLN)</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #0d0f14;
+      color: #f4f6fb;
+    }
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .box {
+      background: #161a24;
+      border: 1px solid #2a3142;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    h1, h2 {
+      margin-top: 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 720px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    #preview {
+      max-width: 100%;
+      max-height: 360px;
+      display: none;
+      margin-top: 12px;
+      border-radius: 8px;
+      border: 1px solid #39435c;
+    }
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #242b3a;
+    }
+    .item-row:last-child {
+      border-bottom: none;
+    }
+    .total {
+      font-size: 24px;
+      font-weight: bold;
+      color: #4ade80;
+    }
+    .note {
+      font-size: 13px;
+      color: #9aa4b8;
+    }
+    button, input[type="text"], input[type="number"] {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #39435c;
+      background: #0d0f14;
+      color: #fff;
+    }
+    button {
+      background: #2563eb;
+      border-color: #2563eb;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background: #1d4ed8;
+    }
+    .custom-add {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="box">
+      <h1>Skaner / Kalkulator Szafki Fortnite (PLN)</h1>
+      <p class="note">
+        Wrzuć zrzut ekranu swojej szafki, żeby mieć go pod ręką, a potem zaznacz przedmioty z listy lub dopisz własne pozycje. Ceny przykładowe — możesz je łatwo zmienić pod swoje wyliczenia.
+      </p>
+      <input type="file" id="screenInput" accept="image/*" />
+      <div>
+        <img id="preview" alt="Podgląd zrzutu ekranu szafki" />
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="box">
+        <h2>Przedmioty z szafki</h2>
+        <div id="itemsList"></div>
+
+        <div class="custom-add">
+          <input type="text" id="customName" placeholder="Nazwa przedmiotu" />
+          <input type="number" id="customPrice" placeholder="Cena (PLN)" min="0" step="0.01" style="width: 120px;" />
+          <button type="button" onclick="addCustomItem()">Dodaj</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2>Podsumowanie wartości</h2>
+        <p class="note">Wybrane przedmioty: <span id="selectedCount">0</span></p>
+        <p class="total" id="totalPln">0,00 zł</p>
+        <button type="button" onclick="clearAll()">Wyczyść zaznaczenie</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const catalog = [
+      { name: "Skórka (rzadki / sklep)", price: 45 },
+      { name: "Skórka (epicki / ikoniczny)", price: 75 },
+      { name: "Kilof", price: 32 },
+      { name: "Lotnia", price: 35 },
+      { name: "Plecak / Emotka / Malowanie", price: 18 }
+    ];
+
+    const screenInput = document.getElementById("screenInput");
+    const preview = document.getElementById("preview");
+    const itemsList = document.getElementById("itemsList");
+
+    screenInput.addEventListener("change", () => {
+      const file = screenInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        preview.src = e.target.result;
+        preview.style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function renderList() {
+      itemsList.innerHTML = "";
+      catalog.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "item-row";
+        row.innerHTML = `
+          <label>
+            <input type="checkbox" class="skin-check" data-price="${item.price}" onchange="recalculate()" />
+            ${item.name}
+          </label>
+          <span>${Number(item.price).toFixed(2).replace(".", ",")} zł</span>
+        `;
+        itemsList.appendChild(row);
+      });
+      recalculate();
+    }
+
+    function addCustomItem() {
+      const nameInput = document.getElementById("customName");
+      const priceInput = document.getElementById("customPrice");
+      const name = nameInput.value.trim();
+      const price = parseFloat(priceInput.value);
+
+      if (!name || isNaN(price) || price < 0) return;
+
+      catalog.push({ name, price });
+      nameInput.value = "";
+      priceInput.value = "";
+      renderList();
+    }
+
+    function recalculate() {
+      const checks = [...document.querySelectorAll(".skin-check:checked")];
+      const sum = checks.reduce((acc, el) => acc + parseFloat(el.dataset.price || "0"), 0);
+      document.getElementById("selectedCount").textContent = checks.length;
+      document.getElementById("totalPln").textContent = `${sum.toFixed(2).replace(".", ",")} zł`;
+    }
+
+    function clearAll() {
+      document.querySelectorAll(".skin-check").forEach((el) => {
+        el.checked = false;
+      });
+      recalculate();
+    }
+
+    renderList();
+  </script>
+</body>
+</html>
